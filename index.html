@@ -427,6 +427,7 @@ input,select,textarea{font-family:inherit}
     <p id="auth-description"></p>
     <div id="auth-setup-note" class="auth-note hidden">Buat akun admin untuk perangkat/browser ini. Login lokal hanya membatasi tampilan pada browser ini, bukan pengamanan server.</div>
     <form id="admin-auth-form" onsubmit="submitAdminAuth(event)"></form>
+    <button id="auth-reset-button" class="btn btn-ghost auth-portal hidden" type="button" onclick="resetAdminCredential()">Lupa username/password? Atur ulang akun</button>
     <p id="auth-error" class="auth-error" role="alert"></p>
     <button class="btn btn-ghost auth-portal" type="button" onclick="switchView('qr')">Buka Portal QR Kantin tanpa login</button>
     <button class="btn btn-ghost auth-portal" type="button" onclick="switchView('buyer')">Buka katalog pembeli tanpa login</button>
@@ -780,6 +781,7 @@ function renderAdminAuth() {
     ? 'Masuk untuk membuka dashboard dan mengelola data Zemil.in.'
     : 'Buat username dan password untuk mengunci akses dashboard admin.';
   $('auth-setup-note').classList.toggle('hidden', configured);
+  $('auth-reset-button').classList.toggle('hidden', !configured);
   $('auth-error').textContent = '';
   $('admin-auth-form').innerHTML =
     '<div class="field"><label for="auth-username">Username admin</label>' +
@@ -811,6 +813,26 @@ function handleAdminAction() {
     return;
   }
   switchView('admin');
+}
+
+function resetAdminCredential() {
+  openConfirm(
+    'Atur ulang akun admin?',
+    'Username dan password yang tersimpan di browser ini akan dihapus. Data CRM tidak berubah. Setelah itu, buat akun admin baru. Login ini hanya berlaku di browser ini dan bukan pengamanan server.',
+    'Atur ulang akun',
+    function () {
+      try {
+        localStorage.removeItem(ADMIN_CREDENTIAL_KEY);
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        renderAdminAuth();
+        toast('Akun lokal dihapus. Silakan buat akun admin baru.');
+      } catch (error) {
+        $('auth-error').textContent = 'Akun tidak dapat diatur ulang. Periksa izin penyimpanan browser.';
+        console.error('Gagal mengatur ulang akun admin lokal.', error);
+      }
+    },
+    false
+  );
 }
 
 async function submitAdminAuth(event) {
